@@ -47,11 +47,10 @@
 </header>
 
 <div class="container">
-  <!-- ЭКРАН 1: ВЫБОР РОЛИ -->
   <div id="screenRole">
     <h2 style="text-align:center;">Выберите вашу роль</h2>
     <p style="text-align:center; color:#707f8d; font-size:14px; margin-top:6px;">
-      Откройте этот сайт на разных телефонах и выберите разные роли
+      Откройте сайт на разных телефонах и выберите разные роли
     </p>
     <div class="roles">
       <div class="role-card" onclick="setRole('buyer')">
@@ -72,12 +71,11 @@
     </div>
   </div>
 
-  <!-- ЭКРАН 2: ПОКУПАТЕЛЬ -->
   <div id="screenBuyer" class="hidden">
     <div class="card">
       <h3>Новый заказ</h3>
       <div class="row">
-        <input id="prodInput" placeholder="Введите название товара..." onkeypress="if(event.key==='Enter') addOrder()">
+        <input id="prodInput" placeholder="Введите название товара..." onkeydown="if(event.key==='Enter') addOrder()">
         <button onclick="addOrder()">Заказать</button>
       </div>
     </div>
@@ -87,7 +85,6 @@
     </div>
   </div>
 
-  <!-- ЭКРАН 3: СОТРУДНИКИ -->
   <div id="screenStaff" class="hidden">
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -100,7 +97,7 @@
       <h4 style="color:#90caf9;">📢 Канал сотрудников (Склад ↔ ПВЗ)</h4>
       <div class="msgs" id="chatBox"></div>
       <div class="row">
-        <input id="chatInput" placeholder="Написать в канал..." style="background:#2b333d; color:#fff; border-color:#3f4a56;" onkeypress="if(event.key==='Enter') sendChat()">
+        <input id="chatInput" placeholder="Написать в канал..." style="background:#2b333d; color:#fff; border-color:#3f4a56;" onkeydown="if(event.key==='Enter') sendChat()">
         <button onclick="sendChat()">Отправить</button>
       </div>
     </div>
@@ -108,41 +105,55 @@
 </div>
 
 <script>
-  let role = null;
-  let state = { orders: [], msgs: [] };
+  var role = null;
+  var state = { orders: new Array(), msgs: new Array() };
+  var TOPIC = 'ozon_pvz_marcegles_2026_live';
+  var client = null;
 
-  // Уникальный канал синхронизации для вашего сайта
-  const TOPIC = 'ozon_pvz_demo_room_2026_v1';
-  const client = mqtt.connect('wss://https://hivemq.com');
-
-  client.on('connect', () => {
-    document.getElementById('netBadge').innerText = '🟢 Онлайн (синхронизировано)';
-    client.subscribe(TOPIC);
-  });
-
-  client.on('offline', () => {
-    document.getElementById('netBadge').innerText = '🔴 Нет сети';
-  });
-
-  client.on('message', (topic, message) => {
-    try {
-      const incoming = JSON.parse(message.toString());
-      state = incoming;
-      localStorage.setItem('oz_cloud_backup', JSON.stringify(state));
-      render();
-    } catch (e) {}
-  });
-
-  // Загружаем локальный кэш при старте, пока не придет свежее сообщение
   try {
-    const saved = localStorage.getItem('oz_cloud_backup');
-    if (saved) state = JSON.parse(saved);
+    var saved = localStorage.getItem('oz_cloud_backup');
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && parsed.orders) state.orders = parsed.orders;
+      if (parsed && parsed.msgs) state.msgs = parsed.msgs;
+    }
   } catch (e) {}
+
+  function initMqtt() {
+    if (typeof mqtt === 'undefined') {
+      document.getElementById('netBadge').innerText = '🟠 Локальный режим';
+      return;
+    }
+    try {
+      client = mqtt.connect('wss://https://hivemq.com');
+      client.on('connect', function() {
+        document.getElementById('netBadge').innerText = '🟢 Онлайн (синхронизировано)';
+        client.subscribe(TOPIC);
+      });
+      client.on('offline', function() {
+        document.getElementById('netBadge').innerText = '🔴 Нет сети';
+      });
+      client.on('message', function(topic, message) {
+        try {
+          var incoming = JSON.parse(message.toString());
+          if (incoming) {
+            state.orders = incoming.orders || new Array();
+            state.msgs = incoming.msgs || new Array();
+            localStorage.setItem('oz_cloud_backup', JSON.stringify(state));
+            render();
+          }
+        } catch (err) {}
+      });
+    } catch (e) {
+      document.getElementById('netBadge').innerText = '🟠 Ошибка сети';
+    }
+  }
 
   function syncState() {
     localStorage.setItem('oz_cloud_backup', JSON.stringify(state));
-    // retain: true сохраняет последнее состояние на сервере для новых подключившихся телефонов
-    client.publish(TOPIC, JSON.stringify(state), { retain: true });
+    if (client && client.connected) {
+      client.publish(TOPIC, JSON.stringify(state), { retain: true });
+    }
     render();
   }
 
@@ -152,7 +163,7 @@
     document.getElementById('roleBadge').classList.remove('hidden');
     document.getElementById('screenBuyer').classList.toggle('hidden', r !== 'buyer');
     document.getElementById('screenStaff').classList.toggle('hidden', r === 'buyer');
-    const names = { buyer: 'Покупатель', warehouse: 'Складской', pvz: 'Сотрудник ПВЗ' };
+    var names = { buyer: 'Покупатель', warehouse: 'Складской', pvz: 'Сотрудник ПВЗ' };
     document.getElementById('roleBadge').innerText = names[r] + ' ↻';
     document.getElementById('staffTitle').innerText = r === 'warehouse' ? '📦 Задачи Склада' : '🏪 Задачи ПВЗ';
     render();
@@ -167,69 +178,100 @@
   }
 
   function pushMsg(who, color, text) {
-    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    state.msgs.push({ who, color, text, t });
+    var t = new Date().toLocaleTimeString().slice(0, 5);
+    state.msgs.push({ who: who, color: color, text: text, t: t });
     if (state.msgs.length > 50) state.msgs.shift();
   }
 
   function addOrder() {
-    const inp = document.getElementById('prodInput');
-    const title = inp.value.trim();
+    var inp = document.getElementById('prodInput');
+    var title = inp.value.trim();
     if (!title) return;
-    const id = Math.floor(1000 + Math.random() * 9000);
-    state.orders.unshift({ id, title, st: 'new', text: '⏳ Оформлен, ищем на складе' });
-    pushMsg('🤖 Система', '#64b5f6', `Новый заказ #${id}: «${title}». Склад, проверьте наличие!`);
+    var id = Math.floor(1000 + Math.random() * 9000);
+    state.orders.unshift({ id: id, title: title, st: 'new', text: '⏳ Оформлен, ищем на складе' });
+    pushMsg('🤖 Система', '#64b5f6', 'Новый заказ #' + id + ': «' + title + '». Склад, проверьте наличие!');
     inp.value = '';
     syncState();
   }
 
   function setStatus(id, st, text, who, color, msg) {
-    const o = state.orders.find(x => x.id === id);
-    if (!o) return;
-    o.st = st;
-    o.text = text;
+    for (var i = 0; i < state.orders.length; i++) {
+      if (state.orders[i].id === id) {
+        state.orders[i].st = st;
+        state.orders[i].text = text;
+        break;
+      }
+    }
     pushMsg(who, color, msg);
     syncState();
   }
 
   function sendChat() {
-    const inp = document.getElementById('chatInput');
-    if (!inp.value.trim()) return;
-    const isW = role === 'warehouse';
-    pushMsg(isW ? '📦 Складской' : '🏪 ПВЗ', isW ? '#ffb74d' : '#81c784', inp.value.trim());
+    var inp = document.getElementById('chatInput');
+    var val = inp.value.trim();
+    if (!val) return;
+    var isW = role === 'warehouse';
+    pushMsg(isW ? '📦 Складской' : '🏪 ПВЗ', isW ? '#ffb74d' : '#81c784', val);
     inp.value = '';
     syncState();
   }
 
   function clearAll() {
     if (!confirm('Очистить список заказов и чат для всех устройств?')) return;
-    state = { orders: [], msgs: [] };
+    state = { orders: new Array(), msgs: new Array() };
     syncState();
   }
 
   function render() {
-    const cls = { new: 's-new', wh: 's-wh', pvz: 's-pvz', done: 's-done' };
-
-    document.getElementById('buyerList').innerHTML = state.orders.length ? state.orders.map(o => `
-      <div class="order">
-        <div><small style="color:#707f8d">Заказ #${o.id}</small><h4>${o.title}</h4>
-        <span class="status ${cls[o.st]}">${o.text}</span></div>
-      </div>`).join('') : '<p style="color:#707f8d;margin-top:10px;">Заказов пока нет</p>';
-
-    document.getElementById('staffList').innerHTML = state.orders.length ? state.orders.map(o => {
-      let btn = '';
-      if (role === 'warehouse' && o.st === 'new') {
+    var cls = { new: 's-new', wh: 's-wh', pvz: 's-pvz', done: 's-done' };
+    var buyerHtml = '';
+    if (state.orders.length === 0) {
+      buyerHtml = '<p style="color:#707f8d;margin-top:10px;">Заказов пока нет</p>';
+    } else {
 Используйте код с осторожностью.
-btn = <button class="btn-w" onclick="setStatus(${o.id}, 'wh', '📦 Товар на складе, передается в ПВЗ', '📦 Складской', '#ffb74d', 'Товар по заказу #${o.id} («${o.title}») на складе! ПВЗ, можно забирать.')">📦 Товар на складе</button>;
+for (var i = 0; i < state.orders.length; i++) {
+var o = state.orders[i];
+buyerHtml += 'Заказ #' + o.id + '' + o.title + '' + o.text + '';
+}
+}
+document.getElementById('buyerList').innerHTML = buyerHtml;
+var staffHtml = '';
+if (state.orders.length === 0) {
+staffHtml = 'Активных заказов нет';
+} else {
+for (var j = 0; j < state.orders.length; j++) {
+var ord = state.orders[j];
+var btn = '';
+if (role === 'warehouse' && ord.st === 'new') {
+btn = '📦 Товар на складе';
 }
 if (role === 'pvz') {
-if (o.st === 'wh') btn = <button class="btn-p" onclick="setStatus(${o.id}, 'pvz', '✅ Готов к выдаче в ПВЗ!', '🏪 ПВЗ', '#81c784', 'Забрал заказ #${o.id} («${o.title}») со склада. Статус для покупателя изменён на «Готов к выдаче».')">🏃 Забрал → Готов к выдаче</button>;
-if (o.st === 'pvz') btn = <button class="btn-d" onclick="setStatus(${o.id}, 'done', '🎉 Выдан покупателю', '🏪 ПВЗ', '#81c784', 'Заказ #${o.id} выдан покупателю.')">🤝 Выдать покупателю</button>;
+if (ord.st === 'wh') {
+btn = '🏃 Забрал → Готов к выдаче';
+} else if (ord.st === 'pvz') {
+btn = '🤝 Выдать покупателю';
 }
-return <div class="order"> <div><small style="color:#707f8d">Заказ #${o.id}</small><h4>${o.title}</h4> <span class="status ${cls[o.st]}">${o.text}</span></div> <div>${btn}</div> </div>;
-}).join('') : 'Активных заказов нет';
-const box = document.getElementById('chatBox');
-box.innerHTML = state.msgs.map(m => <div class="msg"><b style="color:${m.color}">${m.who} (${m.t}):</b> ${m.text}</div>).join('');
+}
+staffHtml += 'Заказ #' + ord.id + '' + ord.title + '' + ord.text + '' + btn + '';
+}
+}
+document.getElementById('staffList').innerHTML = staffHtml;
+var chatHtml = '';
+for (var k = 0; k < state.msgs.length; k++) {
+var m = state.msgs[k];
+chatHtml += '' + m.who + ' (' + m.t + '): ' + m.text + '';
+}
+var box = document.getElementById('chatBox');
+box.innerHTML = chatHtml;
 box.scrollTop = box.scrollHeight;
 }
+window.addEventListener('storage', function() {
+try {
+var saved = localStorage.getItem('oz_cloud_backup');
+if (saved) state = JSON.parse(saved);
 render();
+} catch (e) {}
+});
+render();
+initMqtt();
+
