@@ -3,23 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OZON-ПВЗ</title>
+<title>OZON-ПВЗ Онлайн</title>
+<script src="https://unpkg.com"></script>
 <style>
   :root { --blue: #005bff; --pink: #f91155; --bg: #f2f5f9; }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-  body { background: var(--bg); color: #001a34; }
-  header { background: var(--blue); color: #fff; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
-  .logo { font-size: 22px; font-weight: 900; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: #001a34; padding-bottom: 40px; }
+  header { background: var(--blue); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .logo { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
   .logo span { background: var(--pink); padding: 2px 8px; border-radius: 6px; font-size: 13px; }
-  .badge { background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 14px; }
-  .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
-  .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-top: 30px; }
-  .role-card { background: #fff; padding: 25px; border-radius: 16px; text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 2px solid transparent; }
+  .net-status { font-size: 12px; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 12px; }
+  .badge { background: rgba(255,255,255,0.25); padding: 6px 12px; border-radius: 20px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .container { max-width: 760px; margin: 20px auto; padding: 0 14px; }
+  .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-top: 24px; }
+  .role-card { background: #fff; padding: 24px 18px; border-radius: 16px; text-align: center; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 2px solid transparent; transition: 0.2s; }
   .role-card:hover { border-color: var(--blue); transform: translateY(-3px); }
-  .card { background: #fff; padding: 20px; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-  .row { display: flex; gap: 10px; margin-top: 12px; }
-  input { flex: 1; padding: 12px; border: 2px solid #d2d9e2; border-radius: 10px; font-size: 15px; }
-  button { background: var(--blue); color: #fff; border: none; padding: 12px 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  .card { background: #fff; padding: 18px; border-radius: 16px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  input { flex: 1; padding: 12px; border: 2px solid #d2d9e2; border-radius: 10px; font-size: 15px; outline: none; }
+  input:focus { border-color: var(--blue); }
+  button { background: var(--blue); color: #fff; border: none; padding: 12px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px; }
   .btn-w { background: #ff9800; }
   .btn-p { background: #00a859; }
   .btn-d { background: #707f8d; }
@@ -29,9 +32,9 @@
   .s-wh { background: #fff3e0; color: #e65100; }
   .s-pvz { background: #e8f5e9; color: #2e7d32; }
   .s-done { background: #f2f5f9; color: #707f8d; }
-  .chat { background: #1e242b; color: #fff; border-radius: 16px; padding: 18px; }
-  .msgs { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
-  .msg { background: #2b333d; padding: 10px; border-radius: 10px; font-size: 14px; }
+  .chat { background: #1e242b; color: #fff; border-radius: 16px; padding: 16px; }
+  .msgs { max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .msg { background: #2b333d; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -39,38 +42,42 @@
 
 <header>
   <div class="logo">OZON <span>ПВЗ</span></div>
+  <div id="netBadge" class="net-status">🟡 Подключение...</div>
   <div id="roleBadge" class="badge hidden" onclick="resetRole()">Сменить роль ↻</div>
 </header>
 
 <div class="container">
-  <!-- ВЫБОР РОЛИ -->
+  <!-- ЭКРАН 1: ВЫБОР РОЛИ -->
   <div id="screenRole">
     <h2 style="text-align:center;">Выберите вашу роль</h2>
+    <p style="text-align:center; color:#707f8d; font-size:14px; margin-top:6px;">
+      Откройте этот сайт на разных телефонах и выберите разные роли
+    </p>
     <div class="roles">
       <div class="role-card" onclick="setRole('buyer')">
         <div style="font-size:44px;">🛍️</div>
-        <h3>Покупатель</h3>
-        <p style="color:#707f8d; font-size:14px; margin-top:6px;">Заказать товар по названию и следить за статусом</p>
+        <h3 style="margin-top:8px;">Покупатель</h3>
+        <p style="color:#707f8d; font-size:13px; margin-top:6px;">Пишет название товара и следит за статусом</p>
       </div>
       <div class="role-card" onclick="setRole('warehouse')">
         <div style="font-size:44px;">📦</div>
-        <h3>Складской</h3>
-        <p style="color:#707f8d; font-size:14px; margin-top:6px;">Найти товар на складе и написать в канал ПВЗ</p>
+        <h3 style="margin-top:8px;">Складской</h3>
+        <p style="color:#707f8d; font-size:13px; margin-top:6px;">Ищет товар на складе и пишет в канал ПВЗ</p>
       </div>
       <div class="role-card" onclick="setRole('pvz')">
         <div style="font-size:44px;">🏪</div>
-        <h3>Сотрудник ПВЗ</h3>
-        <p style="color:#707f8d; font-size:14px; margin-top:6px;">Забрать товар со склада и сменить статус для покупателя</p>
+        <h3 style="margin-top:8px;">Сотрудник ПВЗ</h3>
+        <p style="color:#707f8d; font-size:13px; margin-top:6px;">Забирает со склада и меняет статус для покупателя</p>
       </div>
     </div>
   </div>
 
-  <!-- ПОКУПАТЕЛЬ -->
+  <!-- ЭКРАН 2: ПОКУПАТЕЛЬ -->
   <div id="screenBuyer" class="hidden">
     <div class="card">
       <h3>Новый заказ</h3>
       <div class="row">
-        <input id="prodInput" placeholder="Введите название товара...">
+        <input id="prodInput" placeholder="Введите название товара..." onkeypress="if(event.key==='Enter') addOrder()">
         <button onclick="addOrder()">Заказать</button>
       </div>
     </div>
@@ -80,17 +87,20 @@
     </div>
   </div>
 
-  <!-- СОТРУДНИКИ -->
+  <!-- ЭКРАН 3: СОТРУДНИКИ -->
   <div id="screenStaff" class="hidden">
     <div class="card">
-      <h3 id="staffTitle">Заказы</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 id="staffTitle">Заказы</h3>
+        <button onclick="clearAll()" style="background:#f2f5f9; color:#707f8d; padding:6px 10px; font-size:12px;">Очистить всё</button>
+      </div>
       <div id="staffList"></div>
     </div>
     <div class="chat">
       <h4 style="color:#90caf9;">📢 Канал сотрудников (Склад ↔ ПВЗ)</h4>
       <div class="msgs" id="chatBox"></div>
       <div class="row">
-        <input id="chatInput" placeholder="Сообщение в канал..." style="background:#2b333d; color:#fff; border-color:#3f4a56;">
+        <input id="chatInput" placeholder="Написать в канал..." style="background:#2b333d; color:#fff; border-color:#3f4a56;" onkeypress="if(event.key==='Enter') sendChat()">
         <button onclick="sendChat()">Отправить</button>
       </div>
     </div>
@@ -99,17 +109,42 @@
 
 <script>
   let role = null;
+  let state = { orders: [], msgs: [] };
 
-  const getOrders = () => JSON.parse(localStorage.getItem('oz_orders') || '[]');
-  const saveOrders = (data) => { localStorage.setItem('oz_orders', JSON.stringify(data)); render(); };
-  const getMsgs = () => JSON.parse(localStorage.getItem('oz_msgs') || '[]');
-  const pushMsg = (who, color, text) => {
-    const m = getMsgs();
-    const t = new Date().toLocaleTimeString().slice(0,5);
-    m.push({ who, color, text, t });
-    localStorage.setItem('oz_msgs', JSON.stringify(m));
+  // Уникальный канал синхронизации для вашего сайта
+  const TOPIC = 'ozon_pvz_demo_room_2026_v1';
+  const client = mqtt.connect('wss://https://hivemq.com');
+
+  client.on('connect', () => {
+    document.getElementById('netBadge').innerText = '🟢 Онлайн (синхронизировано)';
+    client.subscribe(TOPIC);
+  });
+
+  client.on('offline', () => {
+    document.getElementById('netBadge').innerText = '🔴 Нет сети';
+  });
+
+  client.on('message', (topic, message) => {
+    try {
+      const incoming = JSON.parse(message.toString());
+      state = incoming;
+      localStorage.setItem('oz_cloud_backup', JSON.stringify(state));
+      render();
+    } catch (e) {}
+  });
+
+  // Загружаем локальный кэш при старте, пока не придет свежее сообщение
+  try {
+    const saved = localStorage.getItem('oz_cloud_backup');
+    if (saved) state = JSON.parse(saved);
+  } catch (e) {}
+
+  function syncState() {
+    localStorage.setItem('oz_cloud_backup', JSON.stringify(state));
+    // retain: true сохраняет последнее состояние на сервере для новых подключившихся телефонов
+    client.publish(TOPIC, JSON.stringify(state), { retain: true });
     render();
-  };
+  }
 
   function setRole(r) {
     role = r;
@@ -118,7 +153,7 @@
     document.getElementById('screenBuyer').classList.toggle('hidden', r !== 'buyer');
     document.getElementById('screenStaff').classList.toggle('hidden', r === 'buyer');
     const names = { buyer: 'Покупатель', warehouse: 'Складской', pvz: 'Сотрудник ПВЗ' };
-    document.getElementById('roleBadge').innerText = names[r] + ' (Сменить ↻)';
+    document.getElementById('roleBadge').innerText = names[r] + ' ↻';
     document.getElementById('staffTitle').innerText = r === 'warehouse' ? '📦 Задачи Склада' : '🏪 Задачи ПВЗ';
     render();
   }
@@ -131,26 +166,30 @@
     document.getElementById('roleBadge').classList.add('hidden');
   }
 
+  function pushMsg(who, color, text) {
+    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    state.msgs.push({ who, color, text, t });
+    if (state.msgs.length > 50) state.msgs.shift();
+  }
+
   function addOrder() {
     const inp = document.getElementById('prodInput');
     const title = inp.value.trim();
     if (!title) return;
-    const orders = getOrders();
     const id = Math.floor(1000 + Math.random() * 9000);
-    orders.unshift({ id, title, st: 'new', text: '⏳ Оформлен, ищем на складе' });
-    saveOrders(orders);
+    state.orders.unshift({ id, title, st: 'new', text: '⏳ Оформлен, ищем на складе' });
     pushMsg('🤖 Система', '#64b5f6', `Новый заказ #${id}: «${title}». Склад, проверьте наличие!`);
     inp.value = '';
+    syncState();
   }
 
   function setStatus(id, st, text, who, color, msg) {
-    const orders = getOrders();
-    const o = orders.find(x => x.id === id);
+    const o = state.orders.find(x => x.id === id);
     if (!o) return;
     o.st = st;
     o.text = text;
-    saveOrders(orders);
     pushMsg(who, color, msg);
+    syncState();
   }
 
   function sendChat() {
@@ -159,41 +198,38 @@
     const isW = role === 'warehouse';
     pushMsg(isW ? '📦 Складской' : '🏪 ПВЗ', isW ? '#ffb74d' : '#81c784', inp.value.trim());
     inp.value = '';
+    syncState();
+  }
+
+  function clearAll() {
+    if (!confirm('Очистить список заказов и чат для всех устройств?')) return;
+    state = { orders: [], msgs: [] };
+    syncState();
   }
 
   function render() {
-    const orders = getOrders();
     const cls = { new: 's-new', wh: 's-wh', pvz: 's-pvz', done: 's-done' };
 
-    document.getElementById('buyerList').innerHTML = orders.length ? orders.map(o => `
+    document.getElementById('buyerList').innerHTML = state.orders.length ? state.orders.map(o => `
       <div class="order">
         <div><small style="color:#707f8d">Заказ #${o.id}</small><h4>${o.title}</h4>
         <span class="status ${cls[o.st]}">${o.text}</span></div>
       </div>`).join('') : '<p style="color:#707f8d;margin-top:10px;">Заказов пока нет</p>';
 
-    document.getElementById('staffList').innerHTML = orders.length ? orders.map(o => {
+    document.getElementById('staffList').innerHTML = state.orders.length ? state.orders.map(o => {
       let btn = '';
       if (role === 'warehouse' && o.st === 'new') {
-        btn = `<button class="btn-w" onclick="setStatus(${o.id}, 'wh', '📦 Товар на складе, передается в ПВЗ', '📦 Складской', '#ffb74d', 'Товар по заказу #${o.id} («${o.title}») на складе! ПВЗ, можно забирать.')">📦 Товар на складе</button>`;
-      }
-      if (role === 'pvz') {
-        if (o.st === 'wh') btn = `<button class="btn-p" onclick="setStatus(${o.id}, 'pvz', '✅ Готов к выдаче в ПВЗ!', '🏪 ПВЗ', '#81c784', 'Забрал заказ #${o.id} («${o.title}») со склада. Статус изменён на «Готов к выдаче».')">🏃 Забрал → Готов к выдаче</button>`;
-        if (o.st === 'pvz') btn = `<button class="btn-d" onclick="setStatus(${o.id}, 'done', '🎉 Выдан покупателю', '🏪 ПВЗ', '#81c784', 'Заказ #${o.id} выдан покупателю.')">🤝 Выдать</button>`;
-      }
-      return `<div class="order">
-        <div><small style="color:#707f8d">Заказ #${o.id}</small><h4>${o.title}</h4>
-        <span class="status ${cls[o.st]}">${o.text}</span></div>
-        <div>${btn}</div>
-      </div>`;
-    }).join('') : '<p style="color:#707f8d;margin-top:10px;">Активных заказов нет</p>';
-
-    const box = document.getElementById('chatBox');
-    box.innerHTML = getMsgs().map(m => `<div class="msg"><b style="color:${m.color}">${m.who} (${m.t}):</b> ${m.text}</div>`).join('');
-    box.scrollTop = box.scrollHeight;
-  }
-
-  window.addEventListener('storage', render);
-  render();
-</script>
-</body>
-</html>
+Используйте код с осторожностью.
+btn = <button class="btn-w" onclick="setStatus(${o.id}, 'wh', '📦 Товар на складе, передается в ПВЗ', '📦 Складской', '#ffb74d', 'Товар по заказу #${o.id} («${o.title}») на складе! ПВЗ, можно забирать.')">📦 Товар на складе</button>;
+}
+if (role === 'pvz') {
+if (o.st === 'wh') btn = <button class="btn-p" onclick="setStatus(${o.id}, 'pvz', '✅ Готов к выдаче в ПВЗ!', '🏪 ПВЗ', '#81c784', 'Забрал заказ #${o.id} («${o.title}») со склада. Статус для покупателя изменён на «Готов к выдаче».')">🏃 Забрал → Готов к выдаче</button>;
+if (o.st === 'pvz') btn = <button class="btn-d" onclick="setStatus(${o.id}, 'done', '🎉 Выдан покупателю', '🏪 ПВЗ', '#81c784', 'Заказ #${o.id} выдан покупателю.')">🤝 Выдать покупателю</button>;
+}
+return <div class="order"> <div><small style="color:#707f8d">Заказ #${o.id}</small><h4>${o.title}</h4> <span class="status ${cls[o.st]}">${o.text}</span></div> <div>${btn}</div> </div>;
+}).join('') : 'Активных заказов нет';
+const box = document.getElementById('chatBox');
+box.innerHTML = state.msgs.map(m => <div class="msg"><b style="color:${m.color}">${m.who} (${m.t}):</b> ${m.text}</div>).join('');
+box.scrollTop = box.scrollHeight;
+}
+render();
